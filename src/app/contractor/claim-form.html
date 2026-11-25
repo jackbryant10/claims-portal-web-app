@@ -1,0 +1,86 @@
+<div class="card stack">
+  <div>
+    <h2>{{ draft() ? 'Draft claim' : 'New claim' }}</h2>
+    <div class="sub" style="margin-top: 4px">
+      Upload your claim documents and our team will review them for missing or underpriced items.
+    </div>
+  </div>
+
+  <div class="two">
+    <label class="f">
+      Homeowner name
+      <mat-form-field>
+        <input matInput placeholder="Full name" maxlength="200" autocomplete="off" [disabled]="!!busy()"
+          [value]="homeownerName()" (input)="homeownerName.set(value($event))" />
+      </mat-form-field>
+    </label>
+    <label class="f">
+      Claim number
+      <mat-form-field>
+        <input matInput placeholder="Claim #" maxlength="50" autocomplete="off" [disabled]="!!busy()"
+          [value]="claimNumber()" (input)="claimNumber.set(value($event))" />
+      </mat-form-field>
+    </label>
+  </div>
+
+  <div class="two">
+    <div class="card row" style="padding: 14px">
+      <app-file-icon />
+      <div class="grow">
+        <div class="t">Eagle report</div>
+        <div class="sub ellipsis">{{ eagle()?.name || 'PDF' }}</div>
+      </div>
+      <button mat-stroked-button class="sm" type="button" [disabled]="!!busy()" (click)="eagleIn.click()">
+        {{ eagle() ? 'Replace' : 'Attach' }}
+      </button>
+      <input #eagleIn type="file" hidden [accept]="PDF_ACCEPT" (change)="pickPdf(eagle, eagleIn)" />
+    </div>
+    <div class="card row" style="padding: 14px">
+      <app-file-icon />
+      <div class="grow">
+        <div class="t">Insurance estimate</div>
+        <div class="sub ellipsis">{{ estimate()?.name || 'PDF' }}</div>
+      </div>
+      <button mat-stroked-button class="sm" type="button" [disabled]="!!busy()" (click)="estIn.click()">
+        {{ estimate() ? 'Replace' : 'Attach' }}
+      </button>
+      <input #estIn type="file" hidden [accept]="PDF_ACCEPT" (change)="pickPdf(estimate, estIn)" />
+    </div>
+  </div>
+
+  <div>
+    <div class="t" style="font-size: 13px; margin-bottom: 8px">Photos</div>
+    <div class="grid">
+      @for (p of photos(); track p.key; let i = $index) {
+        <div class="tile">
+          @if (p.url) {
+            <img [src]="p.url" [alt]="'Uploaded photo ' + (i + 1)" (error)="noPreview(p)" />
+          } @else {
+            <span>Photo {{ i + 1 }}</span>
+          }
+          <button class="rm" type="button" [attr.aria-label]="'Remove ' + p.name" [disabled]="!!busy()"
+            (click)="removePhoto(p)">×</button>
+        </div>
+      }
+      <button class="tile add" type="button" aria-label="Add photos" [disabled]="!!busy()" (click)="photoIn.click()">+</button>
+    </div>
+    <input #photoIn type="file" multiple hidden [accept]="PHOTO_ACCEPT" (change)="addPhotos(photoIn)" />
+  </div>
+
+  @if (busy(); as status) {
+    <div>
+      <mat-progress-bar mode="indeterminate" />
+      <div class="sub" style="margin-top: 6px">{{ status }}</div>
+    </div>
+  }
+
+  <div class="row wrapline">
+    <button mat-flat-button type="button" [disabled]="!canSubmit()" (click)="submit()">Submit claim</button>
+    @if (claimId() !== null) {
+      <button mat-stroked-button type="button" [disabled]="!!busy()" (click)="deleteDraft()">Delete draft</button>
+    }
+    @if (!busy() && missing().length) {
+      <span class="sub">Still needed: {{ missing().join(', ') }}</span>
+    }
+  </div>
+</div>

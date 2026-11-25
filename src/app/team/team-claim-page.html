@@ -1,0 +1,112 @@
+@if (error(); as err) {
+  <div class="card stack">
+    <h2>Claim unavailable</h2>
+    <div class="sub">{{ err }}</div>
+  </div>
+} @else if (detail(); as d) {
+  <div class="stack">
+    <div class="card">
+      <div class="row sp wrapline">
+        <h2>{{ claim().claimNumber }}</h2>
+        <app-status-badge [code]="claim().statusCode" [name]="claim().statusName" />
+      </div>
+      <div class="sub" style="margin-top: 4px">{{ claim().homeownerName }} · {{ claim().contractorName }}</div>
+    </div>
+
+    <div class="card">
+      <h3>Files</h3>
+      @for (doc of documents(); track $index) {
+        <div class="row" style="padding: 8px 0">
+          <app-file-icon />
+          <div class="grow">
+            <div class="t">{{ doc.label }}</div>
+            <div class="sub ellipsis">{{ doc.file?.originalFileName ?? 'Not uploaded' }}</div>
+          </div>
+          @if (doc.file; as f) {
+            <button mat-stroked-button class="sm" type="button" (click)="view(f)">View</button>
+          }
+        </div>
+      }
+      @if (photos().length) {
+        <div class="grid" style="margin-top: 10px">
+          @for (p of photos(); track p.claimFileId; let i = $index) {
+            <button class="tile" type="button" [attr.aria-label]="'Open photo ' + (i + 1)" (click)="view(p)">
+              @if (photoUrls()[p.claimFileId]; as url) {
+                <img [src]="url" [alt]="'Contractor photo ' + (i + 1)" (error)="noPreview(p)" />
+              } @else {
+                Photo {{ i + 1 }}
+              }
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    @if (messages().length) {
+      <div class="card">
+        <h3>Messages</h3>
+        @for (m of messages(); track m.claimEventId) {
+          <div class="note" style="align-items: flex-start">
+            <div class="grow">
+              <div class="sub">
+                {{ m.eventType === 'InfoRequested' ? 'Request to contractor' : 'Contractor reply' }}
+                @if (m.actorName) {
+                  · {{ m.actorName }}
+                }
+                · {{ m.createdAt | date: 'MMM d, h:mm a' }}
+              </div>
+              <div class="quote" style="white-space: pre-wrap">{{ m.message }}</div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="card">
+      <h3>Savings review</h3>
+      @for (f of d.findings; track f.findingId) {
+        <div class="note">
+          <span class="grow">{{ f.description }}</span>
+          <span class="t">{{ f.amount != null ? (f.amount | usd) : 'Pricing pending' }}</span>
+          @if (!sent()) {
+            <button class="x" type="button" aria-label="Remove finding" [disabled]="busy()" (click)="removeFinding(f)">×</button>
+          }
+        </div>
+      } @empty {
+        <div class="sub" style="padding: 6px 0 10px">No findings yet. Add what was missed or underpriced.</div>
+      }
+      @if (!sent()) {
+        <form class="row wrapline" style="margin-top: 12px; align-items: flex-start" (submit)="$event.preventDefault(); addFinding()">
+          <mat-form-field style="flex: 1 1 240px">
+            <input #desc matInput placeholder="What was missed or underpriced?" maxlength="1000" autocomplete="off"
+              aria-label="Finding description" [value]="newDescription()" (input)="newDescription.set(value($event))" />
+          </mat-form-field>
+          <mat-form-field style="width: 130px">
+            <input matInput type="number" min="0" step="0.01" placeholder="Amount" aria-label="Amount in dollars (blank = pricing pending)"
+              [value]="newAmount()" (input)="newAmount.set(value($event))" />
+          </mat-form-field>
+          <button mat-stroked-button type="submit" [disabled]="busy()">Add</button>
+        </form>
+      }
+      <div class="row sp" style="margin-top: 14px">
+        <span class="sub">Potential savings identified</span>
+        <span class="t big">{{ total() | usd }}</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row wrapline">
+        @if (sent()) {
+          <span class="badge Signed">Findings sent to contractor</span>
+        } @else {
+          <button mat-flat-button type="button" [disabled]="busy()" (click)="sendFindings()">Send findings to contractor</button>
+          @if (canRequestInfo()) {
+            <button mat-stroked-button type="button" [disabled]="busy()" (click)="requestInfo()">Request more info</button>
+          } @else {
+            <span class="sub">Waiting for the contractor to reply to your request.</span>
+          }
+        }
+      </div>
+    </div>
+  </div>
+}

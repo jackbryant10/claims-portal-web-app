@@ -1,0 +1,187 @@
+@use '@angular/material' as mat;
+
+// ---------- design tokens (from the UI mock) ----------
+:root {
+  --bg: #f4f6f8; --card: #fff; --ink: #14213d; --mut: #5b6577; --acc: #c2410c; --onacc: #fff;
+  --ln: #d9dee5; --tile: #e3e8ee; --sel: #fff1e8;
+  --grn: #166534; --grnbg: #dcfce7; --blu: #1e40af; --blubg: #dbeafe;
+  --amb: #92400e; --ambbg: #fef3c7; --gry: #374151; --grybg: #e5e7eb;
+  --note: #fff7ed; --noteln: #fdba74;
+  color-scheme: light;
+}
+
+@mixin dark-tokens {
+  --bg: #0f1623; --card: #182133; --ink: #eef2f8; --mut: #a8b3c5; --acc: #fb923c; --onacc: #1a1208;
+  --ln: #2c3850; --tile: #25314a; --sel: #2a1d12;
+  --grn: #86efac; --grnbg: #12361f; --blu: #bfdbfe; --blubg: #1e3a5f;
+  --amb: #fcd34d; --ambbg: #3a2a0a; --gry: #d1d5db; --grybg: #2c3850;
+  --note: #2a1d12; --noteln: #7c4a1d;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) { @include dark-tokens; }
+}
+:root[data-theme='dark'] { @include dark-tokens; }
+
+// ---------- Angular Material, themed to the tokens ----------
+html {
+  @include mat.theme((
+    color: (primary: mat.$orange-palette, theme-type: color-scheme),
+    typography: (plain-family: 'Inter, system-ui, sans-serif', brand-family: 'Inter, system-ui, sans-serif'),
+    density: 0,
+  ));
+
+  // Point Material's system colours at the mock's tokens.
+  --mat-sys-primary: var(--acc);
+  --mat-sys-on-primary: var(--onacc);
+  --mat-sys-surface: var(--card);
+  --mat-sys-on-surface: var(--ink);
+  --mat-sys-on-surface-variant: var(--mut);
+  --mat-sys-outline: var(--ln);
+  --mat-sys-outline-variant: var(--ln);
+  --mat-sys-surface-container: var(--card);
+  --mat-sys-surface-container-high: var(--card);
+  --mat-sys-surface-container-highest: var(--card);
+  --mat-sys-error: var(--amb);
+
+  @include mat.form-field-density(-3); // 44px fields, like the mock
+  @include mat.form-field-overrides((
+    outlined-container-shape: 10px,
+    outlined-outline-color: var(--ln),
+    outlined-hover-outline-color: var(--mut),
+    outlined-focus-outline-color: var(--acc),
+    container-text-size: 15px,
+  ));
+  @include mat.button-overrides((
+    filled-container-shape: 10px,
+    filled-container-height: 44px,
+    filled-horizontal-padding: 20px,
+    filled-label-text-size: 15px,
+    filled-label-text-weight: 600,
+    outlined-container-shape: 10px,
+    outlined-container-height: 44px,
+    outlined-horizontal-padding: 18px,
+    outlined-label-text-size: 15px,
+    outlined-label-text-weight: 600,
+    outlined-outline-color: var(--acc),
+    outlined-label-text-color: var(--acc),
+  ));
+  @include mat.button-toggle-overrides((
+    shape: 10px,
+    height: 40px,
+    divider-color: var(--ln),
+    text-color: var(--mut),
+    label-text-weight: 600,
+    label-text-size: 14px,
+    selected-state-background-color: var(--acc),
+    selected-state-text-color: var(--onacc),
+  ));
+  @include mat.snack-bar-overrides((
+    container-color: var(--ink),
+    supporting-text-color: var(--bg),
+    container-shape: 10px,
+  ));
+  @include mat.dialog-overrides((
+    container-shape: 12px,
+    container-color: var(--card),
+  ));
+}
+
+// ---------- base ----------
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 15px/1.45 Inter, system-ui, sans-serif;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+button { font-family: inherit; cursor: pointer; }
+h2 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; }
+h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+
+// ---------- layout ----------
+.top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--ln);
+  b { font-size: 17px; }
+}
+.wrap { display: grid; grid-template-columns: 300px 1fr; gap: 20px; padding: 20px 24px; max-width: 1280px; margin: 0 auto; }
+.wrap.single { grid-template-columns: minmax(0, 640px); justify-content: center; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 820px) {
+  .wrap, .two { grid-template-columns: 1fr; }
+  .wrap { padding: 16px; }
+}
+.card { background: var(--card); border: 1px solid var(--ln); border-radius: 12px; padding: 18px; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.row { display: flex; align-items: center; gap: 12px; }
+.sp { justify-content: space-between; }
+.wrapline { flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+.lab { font-size: 12px; font-weight: 600; color: var(--mut); margin: 18px 0 8px; letter-spacing: 0.02em; }
+.sub { font-size: 13px; color: var(--mut); }
+.t { font-weight: 600; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.warn { color: var(--amb); }
+.full { width: 100%; }
+.big { font-size: 20px; }
+
+// ---------- sidebar items ----------
+.item {
+  display: block; width: 100%; text-align: left; text-decoration: none;
+  background: var(--card); border: 1px solid var(--ln); border-radius: 12px;
+  padding: 12px 14px; margin-bottom: 10px; color: var(--ink);
+  &[aria-current='page'], &[aria-current='true'] { border-color: var(--acc); background: var(--sel); }
+  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+}
+
+// ---------- badges ----------
+.badge { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 3px 8px; white-space: nowrap; }
+.New { background: var(--blubg); color: var(--blu); }
+.Review { background: var(--ambbg); color: var(--amb); }
+.Awaiting { background: var(--grybg); color: var(--gry); }
+.Signed { background: var(--grnbg); color: var(--grn); }
+
+// ---------- photo tiles ----------
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.tile {
+  position: relative; aspect-ratio: 1; border-radius: 10px; background: var(--tile);
+  display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--mut);
+  overflow: hidden; border: 0; padding: 0;
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+button.tile:not(.add):focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.add { border: 2px dashed var(--acc); color: var(--acc); font-size: 28px; background: transparent; }
+.tile .rm {
+  position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0;
+  background: rgb(0 0 0 / 0.6); color: #fff; font-size: 16px; line-height: 1;
+}
+
+// ---------- forms ----------
+label.f { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+label.f .mat-mdc-form-field { font-weight: 400; }
+button.sm, a.sm { --mat-button-filled-container-height: 36px; --mat-button-outlined-container-height: 36px;
+  --mat-button-filled-horizontal-padding: 14px; --mat-button-outlined-horizontal-padding: 14px;
+  --mat-button-filled-label-text-size: 14px; --mat-button-outlined-label-text-size: 14px; }
+.mat-mdc-form-field textarea.mat-mdc-input-element { min-height: 120px; resize: vertical; }
+
+// ---------- timeline ----------
+.dot { width: 28px; height: 28px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; }
+.done { background: var(--grn); color: var(--bg); }
+.now { border: 3px solid var(--acc); background: var(--card); }
+.todo { border: 2px solid var(--ln); background: var(--card); }
+
+// ---------- findings ----------
+.note { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--ln); }
+.x { border: 0; background: transparent; color: var(--mut); font-size: 20px; width: 44px; height: 44px; border-radius: 10px; }
+.x:hover { background: var(--tile); }
+.hint { background: var(--note); border: 1px solid var(--noteln); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+.hint .quote { white-space: pre-wrap; margin-top: 4px; }
+
+// ---------- toast ----------
+.app-toast { margin-bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important; }

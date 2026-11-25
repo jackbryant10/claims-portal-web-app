@@ -1,0 +1,51 @@
+﻿@if (session.me()) {
+  <div class="wrap">
+    <aside aria-label="Claims">
+      @if (session.isContractor()) {
+        <a mat-flat-button class="full" routerLink="/claims/new">+ New claim</a>
+        <div class="lab">MY CLAIMS</div>
+        @for (c of store.items(); track c.claimId) {
+          <a class="item" [routerLink]="['/claims', c.claimId]" routerLinkActive ariaCurrentWhenActive="page">
+            <div class="row sp">
+              <span class="t">{{ c.claimNumber }}</span>
+              <app-status-badge [code]="c.statusCode" [name]="c.statusName" />
+            </div>
+            <div class="sub">{{ c.homeownerName }}</div>
+          </a>
+        } @empty {
+          @if (store.loaded()) {
+            <div class="sub">No claims yet.</div>
+          }
+        }
+      } @else {
+        <div class="lab" style="margin-top: 0">INCOMING CLAIMS</div>
+        @for (c of store.items(); track c.claimId) {
+          <a class="item" [routerLink]="['/review', c.claimId]" routerLinkActive ariaCurrentWhenActive="page">
+            <div class="row sp">
+              <span class="t">{{ c.claimNumber }}</span>
+              <app-status-badge [code]="c.statusCode" [name]="c.statusName" />
+            </div>
+            <div class="sub">{{ c.homeownerName }}</div>
+          </a>
+        } @empty {
+          @if (store.loaded()) {
+            <div class="sub">No claims waiting for review.</div>
+          }
+        }
+      }
+      @if (store.error(); as err) {
+        <div class="sub warn">{{ err }}</div>
+      }
+    </aside>
+    <section aria-live="polite">
+      <router-outlet />
+    </section>
+  </div>
+} @else if (session.error(); as err) {
+  <div class="wrap single">
+    <div class="card stack">
+      <h2>We couldn't sign you in</h2>
+      <div class="sub">{{ err }}</div>
+    </div>
+  </div>
+}

@@ -1,0 +1,18 @@
+<header class="top">
+  <b>Roofing Claims</b>
+  <div class="row">
+    @if (devMode) {
+      <span class="sub">Dev sign-in</span>
+      <mat-button-toggle-group class="seg" aria-label="Sign in as" hideSingleSelectionIndicator
+        [value]="dev.user()" (change)="switchUser($event.value)">
+        @for (u of devUsers; track u.key) {
+          <mat-button-toggle [value]="u.key">{{ u.label }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    } @else if (session.me(); as me) {
+      <span class="sub">{{ me.displayName || me.email }}</span>
+      <button mat-stroked-button class="sm" (click)="signOut()">Sign out</button>
+    }
+  </div>
+</header>
+<router-outlet />

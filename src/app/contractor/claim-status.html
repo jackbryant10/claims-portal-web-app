@@ -1,0 +1,79 @@
+<div class="stack">
+  <div class="card">
+    <div class="row sp wrapline">
+      <h2>{{ claim().claimNumber }}</h2>
+      <app-status-badge [code]="claim().statusCode" [name]="claim().statusName" />
+    </div>
+    <div class="sub" style="margin-top: 4px">{{ claim().homeownerName }}</div>
+  </div>
+
+  <div class="card stack" style="gap: 20px">
+    @for (s of steps(); track s.title) {
+      <div class="row" style="align-items: flex-start; gap: 14px">
+        <div [class]="'dot ' + s.state">
+          @if (s.state === 'done') {
+            <app-check-icon />
+          }
+        </div>
+        <div>
+          <div class="t">{{ s.title }}</div>
+          <div class="sub">{{ s.sub }}</div>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (infoRequested()) {
+    <div class="card stack">
+      <h3 style="margin: 0">More information requested</h3>
+      @if (request(); as msg) {
+        <div class="hint">
+          <div class="t">Message from our team</div>
+          <div class="quote">{{ msg }}</div>
+        </div>
+      }
+      <label class="f">
+        Your reply
+        <mat-form-field>
+          <textarea matInput maxlength="2000" placeholder="Answer the question, or describe what you attached"
+            [disabled]="!!busy()" [value]="reply()" (input)="reply.set(value($event))"></textarea>
+        </mat-form-field>
+      </label>
+      @for (f of attachments(); track f) {
+        <div class="row" style="padding: 4px 0">
+          <app-file-icon />
+          <div class="grow t ellipsis">{{ f.name }}</div>
+          <button class="x" type="button" [attr.aria-label]="'Remove ' + f.name" [disabled]="!!busy()" (click)="unattach(f)">×</button>
+        </div>
+      }
+      @if (busy(); as status) {
+        <div>
+          <mat-progress-bar mode="indeterminate" />
+          <div class="sub" style="margin-top: 6px">{{ status }}</div>
+        </div>
+      }
+      <div class="row wrapline">
+        <button mat-flat-button type="button" [disabled]="!!busy() || (!reply().trim() && !attachments().length)"
+          (click)="sendReply()">Send reply</button>
+        <button mat-stroked-button type="button" [disabled]="!!busy()" (click)="fileIn.click()">Attach files</button>
+        <input #fileIn type="file" multiple hidden [accept]="ATTACH_ACCEPT" (change)="attach(fileIn)" />
+      </div>
+    </div>
+  }
+
+  @if (sent()) {
+    <div class="card">
+      <h3>Findings from our team</h3>
+      @for (f of detail().findings; track f.findingId) {
+        <div class="note">
+          <span class="grow">{{ f.description }}</span>
+          <span class="t">{{ f.amount != null ? (f.amount | usd) : 'Pricing pending' }}</span>
+        </div>
+      }
+      <div class="row sp" style="margin-top: 14px">
+        <span class="sub">Potential savings identified</span>
+        <span class="t big">{{ total() | usd }}</span>
+      </div>
+    </div>
+  }
+</div>
