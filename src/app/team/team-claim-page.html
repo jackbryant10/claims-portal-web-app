@@ -27,6 +27,7 @@
           }
         </div>
       }
+      <app-claim-links [links]="linkRows()" />
       @if (photos().length) {
         <div class="grid" style="margin-top: 10px">
           @for (p of photos(); track p.claimFileId; let i = $index) {

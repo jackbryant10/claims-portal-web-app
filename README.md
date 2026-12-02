@@ -1,6 +1,6 @@
 # Roofing Claims – web app
 
-Angular 22 + Angular Material front end for [roofing-crm-api](../roofing-crm-api). Contractors upload claims (Eagle report, insurance estimate, photos). The review team records the missed or underpriced items and sends those findings back. The layout and styling follow the UI mock (`roofing-claims-web.html`).
+Angular 22 + Angular Material front end for [roofing-crm-api](../roofing-crm-api). Contractors upload claims: the insurance estimate and photos are required, while an Eagle report and links to documents stored online (Google Drive, Dropbox, EagleView) are optional. The review team records the missed or underpriced items and sends those findings back. The layout and styling follow the UI mock (`roofing-claims-web.html`).
 
 Requires Node 20.19+ / 22.12+ / 24+ (developed on Node 26).
 
@@ -76,6 +76,12 @@ src/styles.scss  the mock's design tokens (light + dark) and classes, plus the
 ```
 
 **Uploads** use the API's three-step flow: register the file, `PUT` the bytes straight to blob storage with the SAS URL, then confirm. Up to three files upload at once. Submitting a new claim creates a draft first. If an upload fails, the draft and the files already uploaded are kept, and pressing **Submit claim** again uploads only what's missing.
+
+**Links** (`shared/claim-links.ts`) let a contractor attach documents that live online instead of uploading them.
+- **On the claim form:** links are kept on the page until **Submit claim** and saved with the uploads.
+- **When the team asks for more information:** links are saved as soon as they're added.
+
+`core/links.ts` accepts only http/https addresses and adds `https://` if it's missing. Links open in a new tab. The team sees them in the claim's Files card.
 
 **Routes:**
 

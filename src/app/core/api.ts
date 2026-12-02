@@ -98,6 +98,14 @@ export class Api {
     return this.delete(`/claims/${claimId}/files/${claimFileId}`);
   }
 
+  // ----- links (contractor; Draft or InfoRequested) -----
+  addLink(claimId: number, url: string, label: string | null) {
+    return this.post<CreatedId>(`/claims/${claimId}/links`, { url, label });
+  }
+  deleteLink(claimId: number, claimLinkId: number) {
+    return this.delete(`/claims/${claimId}/links/${claimLinkId}`);
+  }
+
   // ----- contractors and the team (team only) -----
   contractors() {
     return this.get<Contractor[]>('/contractors');

@@ -115,11 +115,21 @@ export interface ClaimEventItem {
   actorName: string | null;
 }
 
+/** A web link the contractor attached (a shared PDF, folder or photo album). */
+export interface ClaimLinkItem {
+  claimLinkId: number;
+  url: string;
+  label: string | null;
+  createdAt: string;
+  addedByName: string | null;
+}
+
 export interface ClaimDetail {
   claim: ClaimHeader;
   files: ClaimFileItem[];
   findings: FindingItem[];
   events: ClaimEventItem[];
+  links: ClaimLinkItem[];
 }
 
 export interface ClaimDetailsRequest {
