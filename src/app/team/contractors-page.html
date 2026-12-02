@@ -1,0 +1,99 @@
+@if (error(); as err) {
+  <div class="card stack">
+    <h2>Contractors unavailable</h2>
+    <div class="sub">{{ err }}</div>
+  </div>
+} @else if (loaded()) {
+  <div class="stack">
+    <div class="card">
+      <div class="row sp wrapline">
+        <div>
+          <h2>{{ isAdmin() ? 'Contractors & team' : 'My contractors' }}</h2>
+          <div class="sub" style="margin-top: 4px">
+            @if (isAdmin()) {
+              Every company and who manages it.
+              @if (unassigned()) {
+                <span class="warn">{{ unassigned() }} unassigned: only admins see their claims.</span>
+              }
+            } @else {
+              The companies you manage. You see their claims in your queue.
+            }
+          </div>
+        </div>
+        <button mat-flat-button class="sm" type="button" [disabled]="busy()" (click)="invite()">
+          {{ isAdmin() ? '+ Invite someone' : '+ Invite contractor' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Companies</h3>
+      @for (c of contractors(); track c.contractorId) {
+        <div class="note wrapline">
+          <div class="grow">
+            <div class="t">
+              {{ c.name }}
+              @if (!c.isActive) {
+                <span class="sub">(inactive)</span>
+              }
+            </div>
+            <div class="sub">
+              {{ c.userCount }} {{ c.userCount === 1 ? 'user' : 'users' }} · {{ c.claimCount }}
+              {{ c.claimCount === 1 ? 'claim' : 'claims' }}
+              @if (!isAdmin()) {
+                · managed by you
+              }
+            </div>
+          </div>
+          @if (isAdmin()) {
+            <mat-form-field style="width: 220px" subscriptSizing="dynamic">
+              <mat-select aria-label="Managed by" placeholder="Unassigned" [value]="c.accountManagerUserId"
+                [disabled]="busy()" (selectionChange)="reassign(c, $event.value)">
+                <mat-option [value]="null">Unassigned</mat-option>
+                @for (u of teamUsers(); track u.userId) {
+                  <mat-option [value]="u.userId">{{ u.displayName || u.email }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+          @if (c.isActive) {
+            <button mat-stroked-button class="sm" type="button" [disabled]="busy()" (click)="invite(c.contractorId)">
+              Invite user
+            </button>
+          }
+        </div>
+      } @empty {
+        <div class="sub" style="padding: 6px 0 10px">
+          No companies yet. Invite a contractor and create their company in the same step.
+        </div>
+      }
+    </div>
+
+    <div class="card">
+      <h3>Open invites</h3>
+      @for (i of invites(); track i.invitationId) {
+        <div class="note wrapline">
+          <div class="grow">
+            <div class="t ellipsis">{{ i.name ? i.name + ' · ' : '' }}{{ i.email }}</div>
+            <div class="sub">
+              {{ inviteTarget(i) }}
+              @if (i.invitedByName) {
+                · invited by {{ i.invitedByName }}
+              }
+              ·
+              @if (i.isExpired) {
+                <span class="warn">expired {{ i.expiresAt | date: 'MMM d' }}</span>
+              } @else {
+                expires {{ i.expiresAt | date: 'MMM d' }}
+              }
+            </div>
+          </div>
+          <button mat-stroked-button class="sm" type="button" [disabled]="busy()" (click)="resend(i)">Resend</button>
+          <button mat-stroked-button class="sm" type="button" [disabled]="busy()" (click)="revoke(i)">Revoke</button>
+        </div>
+      } @empty {
+        <div class="sub" style="padding: 6px 0 10px">No open invites. Accepted invites drop off this list.</div>
+      }
+    </div>
+  </div>
+}

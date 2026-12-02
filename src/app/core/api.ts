@@ -5,14 +5,20 @@ import { environment } from '../../environments/environment';
 import {
   ClaimDetail,
   ClaimDetailsRequest,
+  Contractor,
   ContractorClaimListItem,
   CreatedId,
   DownloadResponse,
   FileTypeId,
   FindingRequest,
+  Invite,
+  InviteLookup,
+  InviteRequest,
   Me,
+  RedeemedInvite,
   StartUploadResponse,
   TeamClaimListItem,
+  TeamUser,
 } from './models';
 
 /** Thin typed client for roofing-crm-api. Every call returns a promise. */
@@ -90,5 +96,39 @@ export class Api {
   }
   deleteFile(claimId: number, claimFileId: number) {
     return this.delete(`/claims/${claimId}/files/${claimFileId}`);
+  }
+
+  // ----- contractors and the team (team only) -----
+  contractors() {
+    return this.get<Contractor[]>('/contractors');
+  }
+  teamUsers() {
+    return this.get<TeamUser[]>('/team-users');
+  }
+  /** Admin only. Null leaves the company unassigned. */
+  setAccountManager(contractorId: number, accountManagerUserId: number | null) {
+    return this.put(`/contractors/${contractorId}/account-manager`, { accountManagerUserId });
+  }
+
+  // ----- invites -----
+  invites() {
+    return this.get<Invite[]>('/invites');
+  }
+  createInvite(body: InviteRequest) {
+    return this.post<Invite>('/invites', body);
+  }
+  resendInvite(invitationId: number) {
+    return this.post<Invite>(`/invites/${invitationId}/resend`);
+  }
+  revokeInvite(invitationId: number) {
+    return this.delete(`/invites/${invitationId}`);
+  }
+  /** Anonymous: works before sign-up. The token goes in the body, not the URL. */
+  lookupInvite(token: string) {
+    return this.post<InviteLookup>('/invites/lookup', { token });
+  }
+  /** Signed in, no role needed. Afterwards get a fresh access token. */
+  redeemInvite(token: string) {
+    return this.post<RedeemedInvite>('/invites/redeem', { token });
   }
 }

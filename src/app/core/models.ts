@@ -158,3 +158,74 @@ export interface DownloadResponse {
   url: string;
   expiresAt: string;
 }
+
+// ----- contractors and the team -----
+
+export interface Contractor {
+  contractorId: number;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  isActive: boolean;
+  createdAt: string;
+  /** The team member who manages the company; null = unassigned (admins only see it). */
+  accountManagerUserId: number | null;
+  accountManagerName: string | null;
+  userCount: number;
+  claimCount: number;
+}
+
+export interface TeamUser {
+  userId: number;
+  email: string | null;
+  displayName: string | null;
+  role: Role;
+}
+
+// ----- invites -----
+
+/**
+ * Contractor invites need exactly one of contractorId (existing company) or companyName (new
+ * company). Reviewer/Admin invites (admins only) need neither.
+ */
+export interface InviteRequest {
+  email: string;
+  name: string | null;
+  role: Role;
+  contractorId: number | null;
+  companyName: string | null;
+  /** New company only; admins may pick who manages it (default: themselves). */
+  accountManagerUserId: number | null;
+}
+
+export interface Invite {
+  invitationId: number;
+  email: string;
+  name: string | null;
+  role: Role;
+  contractorId: number | null;
+  contractorName: string | null;
+  invitedByName: string | null;
+  createdAt: string;
+  expiresAt: string;
+  isExpired: boolean;
+  /** Create and resend only. */
+  inviteUrl?: string | null;
+  /** Create and resend only. */
+  emailSent?: boolean | null;
+}
+
+/** What /join shows before sign-up. */
+export interface InviteLookup {
+  email: string;
+  name: string | null;
+  role: Role;
+  companyName: string | null;
+  invitedByName: string | null;
+  expiresAt: string;
+}
+
+export interface RedeemedInvite {
+  role: Role;
+  contractorId: number | null;
+}

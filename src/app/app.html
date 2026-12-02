@@ -9,9 +9,12 @@
           <mat-button-toggle [value]="u.key">{{ u.label }}</mat-button-toggle>
         }
       </mat-button-toggle-group>
-    } @else if (session.me(); as me) {
-      <span class="sub">{{ me.displayName || me.email }}</span>
-      <button mat-stroked-button class="sm" (click)="signOut()">Sign out</button>
+    } @else if (signIn.isAuthenticated()) {
+      <!-- Signed in to Auth0 even when the API doesn't know the user yet, so they can always sign out. -->
+      @if (session.me(); as me) {
+        <span class="sub">{{ me.displayName || me.email }}</span>
+      }
+      <button mat-stroked-button class="sm" (click)="signIn.signOut()">Sign out</button>
     }
   </div>
 </header>

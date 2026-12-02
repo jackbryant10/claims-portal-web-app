@@ -8,6 +8,12 @@ const signIn = environment.auth.mode === 'auth0' ? [authGuardFn, sessionGuard] :
 
 export const routes: Routes = [
   {
+    // Public: invite emails land here before the invitee has an account. Outside the shell and its guards.
+    path: 'join',
+    loadComponent: () => import('./invites/join-page').then((m) => m.JoinPage),
+    title: 'Join · Roofing Claims',
+  },
+  {
     path: '',
     component: Shell,
     canActivate: signIn,
@@ -36,6 +42,12 @@ export const routes: Routes = [
         loadComponent: () => import('./team/team-claim-page').then((m) => m.TeamClaimPage),
         canActivate: [sideGuard('team')],
         title: 'Review · Roofing Claims',
+      },
+      {
+        path: 'contractors',
+        loadComponent: () => import('./team/contractors-page').then((m) => m.ContractorsPage),
+        canActivate: [sideGuard('team')],
+        title: 'Contractors · Roofing Claims',
       },
     ],
   },
