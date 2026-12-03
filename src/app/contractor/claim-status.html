@@ -43,7 +43,13 @@
         <div class="row" style="padding: 4px 0">
           <app-file-icon />
           <div class="grow t ellipsis">{{ f.name }}</div>
-          <button class="x" type="button" [attr.aria-label]="'Remove ' + f.name" [disabled]="!!busy()" (click)="unattach(f)">×</button>
+          @if (uploading() === f) {
+            <div class="x row" style="justify-content: center">
+              <mat-progress-spinner mode="indeterminate" diameter="20" aria-label="Uploading" />
+            </div>
+          } @else {
+            <button class="x" type="button" [attr.aria-label]="'Remove ' + f.name" [disabled]="!!busy()" (click)="unattach(f)">×</button>
+          }
         </div>
       }
       @if (busy(); as status) {
@@ -54,7 +60,12 @@
       }
       <div class="row wrapline">
         <button mat-flat-button type="button" [disabled]="!!busy() || (!reply().trim() && !attachments().length)"
-          (click)="sendReply()">Send reply</button>
+          (click)="sendReply()">
+          @if (busy()) {
+            <mat-progress-spinner class="btn-spin" mode="indeterminate" diameter="16" aria-hidden="true" />
+          }
+          Send reply
+        </button>
         <button mat-stroked-button type="button" [disabled]="!!busy()" (click)="fileIn.click()">Attach files</button>
         <input #fileIn type="file" multiple hidden [accept]="ATTACH_ACCEPT" (change)="attach(fileIn)" />
       </div>
