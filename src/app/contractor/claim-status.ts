@@ -9,16 +9,29 @@ import { ClaimDetail, FileType } from '../core/models';
 import { problemMessage } from '../core/problem';
 import { Toast } from '../core/toast';
 import { PDF_ACCEPT, PHOTO_ACCEPT, Uploads, checkFile, isPdf } from '../core/uploads';
+import { ClaimLinks, LinkRow, NewLink } from '../shared/claim-links';
 import { CheckIcon, FileIcon } from '../shared/icons';
 import { StatusBadge } from '../shared/status-badge';
 import { UsdPipe, sumAmounts } from '../shared/usd.pipe';
 
 type StepState = 'done' | 'now' | 'todo';
 
+/** "an Eagle report, the estimate and 3 photos": what a submitted claim included. */
+export function receivedSummary(hasEagle: boolean, photos: number, links: number): string {
+  const parts = [
+    ...(hasEagle ? ['Eagle report'] : []),
+    'estimate',
+    `${photos} photo${photos === 1 ? '' : 's'}`,
+    ...(links ? [`${links} link${links === 1 ? '' : 's'}`] : []),
+  ];
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
+  return `${list[0].toUpperCase()}${list.slice(1)} received`;
+}
+
 /** Contractor view of a submitted claim: the timeline, and the findings once sent. */
 @Component({
   selector: 'app-claim-status',
-  imports: [StatusBadge, CheckIcon, FileIcon, UsdPipe, MatButton, MatFormField, MatInput, MatProgressBar],
+  imports: [StatusBadge, CheckIcon, FileIcon, UsdPipe, MatButton, MatFormField, MatInput, MatProgressBar, ClaimLinks],
   templateUrl: './claim-status.html',
 })
 export class ClaimStatus {
@@ -47,10 +60,12 @@ export class ClaimStatus {
   );
 
   protected readonly steps = computed(() => {
-    const n = this.detail().files.filter((f) => f.fileTypeId === FileType.Photo).length;
+    const d = this.detail();
+    const photos = d.files.filter((f) => f.fileTypeId === FileType.Photo).length;
+    const hasEagle = d.files.some((f) => f.fileTypeId === FileType.EagleReport);
     const sent = this.sent();
     const steps: { state: StepState; title: string; sub: string }[] = [
-      { state: 'done', title: 'Claim submitted', sub: `Eagle report, estimate and ${n} photo${n === 1 ? '' : 's'} received` },
+      { state: 'done', title: 'Claim submitted', sub: receivedSummary(hasEagle, photos, d.links.length) },
       { state: 'done', title: 'Team notified', sub: 'Our team was emailed to review' },
       {
         state: sent ? 'done' : 'now',
@@ -65,6 +80,32 @@ export class ClaimStatus {
     ];
     return steps;
   });
+
+  protected readonly linkRows = computed<LinkRow[]>(() =>
+    this.detail().links.map((l) => ({ key: String(l.claimLinkId), url: l.url, label: l.label })),
+  );
+
+  /** While info is requested, links are saved straight away (the claim already exists). */
+  protected async addLink(link: NewLink) {
+    await this.saveLinkChange(() => this.api.addLink(this.claim().claimId, link.url, link.label), 'Link added.', 'The link could not be added.');
+  }
+
+  protected async removeLink(row: LinkRow) {
+    await this.saveLinkChange(() => this.api.deleteLink(this.claim().claimId, Number(row.key)), 'Link removed.', 'The link could not be removed.');
+  }
+
+  private async saveLinkChange(fn: () => Promise<unknown>, done: string, fallback: string) {
+    this.busy.set('Saving link…');
+    try {
+      await fn();
+      this.toast.show(done);
+      this.changed.emit();
+    } catch (e) {
+      this.toast.show(problemMessage(e, fallback));
+    } finally {
+      this.busy.set(null);
+    }
+  }
 
   protected readonly reply = signal('');
   protected readonly attachments = signal<File[]>([]);

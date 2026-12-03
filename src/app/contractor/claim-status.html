@@ -61,6 +61,17 @@
     </div>
   }
 
+  @if (infoRequested() || linkRows().length) {
+    <div class="card">
+      <h3>Links</h3>
+      @if (infoRequested()) {
+        <div class="sub" style="margin-bottom: 4px">Add a link if the documents our team needs are stored online.</div>
+      }
+      <app-claim-links [links]="linkRows()" [editable]="infoRequested()" [disabled]="!!busy()" (add)="addLink($event)"
+        (remove)="removeLink($event)" />
+    </div>
+  }
+
   @if (sent()) {
     <div class="card">
       <h3>Findings from our team</h3>

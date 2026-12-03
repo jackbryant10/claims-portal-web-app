@@ -18,7 +18,10 @@
           }
         }
       } @else {
-        <div class="lab" style="margin-top: 0">INCOMING CLAIMS</div>
+        <a mat-stroked-button class="full" routerLink="/contractors" routerLinkActive ariaCurrentWhenActive="page">
+          {{ session.isAdmin() ? 'Contractors & team' : 'My contractors' }}
+        </a>
+        <div class="lab">INCOMING CLAIMS</div>
         @for (c of store.items(); track c.claimId) {
           <a class="item" [routerLink]="['/review', c.claimId]" routerLinkActive ariaCurrentWhenActive="page">
             <div class="row sp">
@@ -46,6 +49,12 @@
     <div class="card stack">
       <h2>We couldn't sign you in</h2>
       <div class="sub">{{ err }}</div>
+      <div class="row wrapline">
+        <button mat-flat-button class="sm" type="button" (click)="session.reload()">Try again</button>
+        @if (signIn.isAuthenticated()) {
+          <button mat-stroked-button class="sm" type="button" (click)="signIn.signOut()">Sign out</button>
+        }
+      </div>
     </div>
   </div>
 }

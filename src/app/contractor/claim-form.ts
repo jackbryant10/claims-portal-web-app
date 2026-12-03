@@ -12,8 +12,14 @@ import { runPool } from '../core/pool';
 import { problemMessage } from '../core/problem';
 import { Toast } from '../core/toast';
 import { PDF_ACCEPT, PHOTO_ACCEPT, Uploads, checkFile } from '../core/uploads';
+import { ClaimLinks, LinkRow, NewLink } from '../shared/claim-links';
 import { confirm } from '../shared/dialogs';
 import { FileIcon } from '../shared/icons';
+
+/** A link on the form. No `linkId` = added here and saved on submit, like a picked file. */
+interface LinkSlot extends LinkRow {
+  linkId?: number;
+}
 
 /** A document slot. `file` set = picked locally and not uploaded yet. */
 interface FileSlot {
@@ -35,7 +41,7 @@ interface PhotoSlot extends FileSlot {
  */
 @Component({
   selector: 'app-claim-form',
-  imports: [MatFormField, MatInput, MatButton, MatProgressBar, FileIcon],
+  imports: [MatFormField, MatInput, MatButton, MatProgressBar, FileIcon, ClaimLinks],
   templateUrl: './claim-form.html',
 })
 export class ClaimForm {
@@ -60,14 +66,15 @@ export class ClaimForm {
   protected readonly eagle = signal<FileSlot | null>(null);
   protected readonly estimate = signal<FileSlot | null>(null);
   protected readonly photos = signal<PhotoSlot[]>([]);
+  protected readonly links = signal<LinkSlot[]>([]);
   protected readonly claimId = signal<number | null>(null);
   protected readonly busy = signal<string | null>(null);
 
+  /** What Submit still needs. The Eagle report and links are optional. */
   protected readonly missing = computed(() => {
     const m: string[] = [];
     if (!this.homeownerName().trim()) m.push('homeowner name');
     if (!this.claimNumber().trim()) m.push('claim number');
-    if (!this.eagle()) m.push('Eagle report');
     if (!this.estimate()) m.push('insurance estimate');
     if (!this.photos().length) m.push('at least one photo');
     return m;
@@ -131,6 +138,25 @@ export class ClaimForm {
     this.photos.update((list) => list.map((x) => (x.key === p.key ? { ...x, url: null } : x)));
   }
 
+  // ----- links -----
+
+  protected addLink(link: NewLink) {
+    this.links.update((list) => [...list, { key: `k${++this.seq}`, ...link }]);
+  }
+
+  protected async removeLink(row: LinkRow) {
+    const slot = this.links().find((l) => l.key === row.key);
+    const id = this.claimId();
+    if (slot?.linkId !== undefined && id !== null) {
+      try {
+        await this.api.deleteLink(id, slot.linkId);
+      } catch (e) {
+        return this.toast.show(problemMessage(e, 'The link could not be removed.'));
+      }
+    }
+    this.links.update((list) => list.filter((l) => l.key !== row.key));
+  }
+
   // ----- submit / delete -----
 
   protected async submit() {
@@ -167,6 +193,12 @@ export class ClaimForm {
           .map((p) => async () => {
             const fileId = await this.uploads.upload(claimId, p.file!, FileType.Photo);
             this.photos.update((list) => list.map((x) => (x.key === p.key ? { ...x, file: undefined, fileId } : x)));
+          }),
+        ...this.links()
+          .filter((l) => l.linkId === undefined)
+          .map((l) => async () => {
+            const linkId = (await this.api.addLink(claimId, l.url, l.label)).id;
+            this.links.update((list) => list.map((x) => (x.key === l.key ? { ...x, linkId } : x)));
           }),
       ];
       if (tasks.length) {
@@ -225,6 +257,9 @@ export class ClaimForm {
       files
         .filter((f) => f.fileTypeId === FileType.Photo)
         .map((f) => ({ key: `s${f.claimFileId}`, name: f.originalFileName, fileId: f.claimFileId, url: null })),
+    );
+    this.links.set(
+      (d?.links ?? []).map((l) => ({ key: `s${l.claimLinkId}`, url: l.url, label: l.label, linkId: l.claimLinkId })),
     );
     if (d) this.loadPreviews(d.claim.claimId);
   }

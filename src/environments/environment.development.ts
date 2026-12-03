@@ -6,8 +6,12 @@ export const environment: Environment = {
   apiBaseUrl: 'http://localhost:5111',
   auth: {
     // Switch to 'auth0' and fill in the values below to test real sign-in locally.
-    mode: 'dev',
-    auth0: { domain: '', clientId: '', audience: '' },
+    mode: 'auth0',
+    auth0: {
+    domain: 'dev-d4pmqjvxxlls8p7w.us.auth0.com',
+    clientId: '82R7oeoKVN7WSVKlygBx3dSg3bG7Of0I',
+    audience: 'https://api.roofing-claims.dev',
+  },
   },
   devUsers: [
     { key: 'contractor', label: 'Contractor' },

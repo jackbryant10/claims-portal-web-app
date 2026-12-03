@@ -14,6 +14,7 @@ export class Session {
   readonly error = signal<string | null>(null);
   readonly isContractor = computed(() => this.me()?.role === 'Contractor');
   readonly isTeam = computed(() => this.me()?.role === 'Reviewer' || this.me()?.role === 'Admin');
+  readonly isAdmin = computed(() => this.me()?.role === 'Admin');
 
   /** Loads /api/me once; concurrent callers share the request. */
   ensure(): Promise<Me | null> {

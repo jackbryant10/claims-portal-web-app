@@ -9,7 +9,9 @@ import { ClaimsStore } from '../core/claims-store';
 import { ClaimDetail, ClaimFileItem, FileType, FindingItem } from '../core/models';
 import { problemMessage } from '../core/problem';
 import { Toast } from '../core/toast';
+import { ClaimLinks, LinkRow } from '../shared/claim-links';
 import { askMessage, confirm } from '../shared/dialogs';
+import { openFilePreview } from '../shared/file-preview-dialog';
 import { FileIcon } from '../shared/icons';
 import { StatusBadge } from '../shared/status-badge';
 import { UsdPipe, sumAmounts } from '../shared/usd.pipe';
@@ -18,7 +20,7 @@ const MAX_AMOUNT = 9_999_999_999.99;
 
 /** /review/:id: the team's savings review of one claim. */
 @Component({
-  imports: [DatePipe, MatButton, MatFormField, MatInput, FileIcon, StatusBadge, UsdPipe],
+  imports: [DatePipe, MatButton, MatFormField, MatInput, FileIcon, StatusBadge, UsdPipe, ClaimLinks],
   templateUrl: './team-claim-page.html',
 })
 export class TeamClaimPage {
@@ -46,6 +48,10 @@ export class TeamClaimPage {
   protected readonly canRequestInfo = computed(() => ['Submitted', 'InReview'].includes(this.claim().statusCode));
   protected readonly total = computed(() => sumAmounts(this.detail()?.findings ?? []));
   protected readonly photos = computed(() => this.detail()?.files.filter((f) => f.fileTypeId === FileType.Photo) ?? []);
+  /** Links the contractor attached (read-only here). */
+  protected readonly linkRows = computed<LinkRow[]>(() =>
+    (this.detail()?.links ?? []).map((l) => ({ key: String(l.claimLinkId), url: l.url, label: l.label })),
+  );
 
   protected readonly documents = computed(() => {
     const files = this.detail()?.files ?? [];
@@ -117,22 +123,14 @@ export class TeamClaimPage {
     this.photoUrls.update((m) => ({ ...m, [f.claimFileId]: null }));
   }
 
-  /** Opens a file in a new tab via a short-lived download URL. */
-  protected async view(f: ClaimFileItem) {
-    // Open the tab now, while we still have the click, so popup blockers allow it.
-    const tab = window.open('', '_blank');
-    try {
-      const { url } = await this.api.downloadUrl(this.claim().claimId, f.claimFileId);
-      if (tab) {
-        tab.opener = null;
-        tab.location.href = url;
-      } else {
-        window.location.href = url;
-      }
-    } catch (e) {
-      tab?.close();
-      this.toast.show(problemMessage(e, 'The file could not be opened.'));
-    }
+  /** Shows a file in a preview dialog on this page. */
+  protected view(f: ClaimFileItem) {
+    const claimId = this.claim().claimId;
+    openFilePreview(this.dialog, {
+      fileName: f.originalFileName,
+      contentType: f.contentType,
+      getUrl: async (inline) => (await this.api.downloadUrl(claimId, f.claimFileId, inline)).url,
+    });
   }
 
   // ----- findings -----

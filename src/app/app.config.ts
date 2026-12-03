@@ -21,8 +21,14 @@ export const appConfig: ApplicationConfig = {
             domain,
             clientId,
             authorizationParams: { audience, redirect_uri: window.location.origin },
-            // Only API calls get the token; blob storage SAS URLs must not.
-            httpInterceptor: { allowedList: [`${environment.apiBaseUrl}/api/*`] },
+            // Only API calls get the token; blob storage SAS URLs must not. The first match wins:
+            // the invite lookup on /join runs before sign-up, so it goes without a token then.
+            httpInterceptor: {
+              allowedList: [
+                { uri: `${environment.apiBaseUrl}/api/invites/lookup`, allowAnonymous: true },
+                `${environment.apiBaseUrl}/api/*`,
+              ],
+            },
             cacheLocation: 'localstorage',
             useRefreshTokens: true,
           }),
