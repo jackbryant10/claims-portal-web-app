@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Claims Portal: a roof over a check mark, in the app's --ink and --acc colors -->
+  <rect width="64" height="64" rx="14" fill="#14213d"/>
+  <path d="M10 31 L32 12 L54 31" fill="none" stroke="#f97316" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M21 39 L29 47 L44 32" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
