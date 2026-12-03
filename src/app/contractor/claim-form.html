@@ -30,10 +30,13 @@
         <div class="t">Eagle report <span class="sub">(optional)</span></div>
         <div class="sub ellipsis">{{ eagle()?.name || 'PDF' }}</div>
       </div>
-      <button mat-stroked-button class="sm" type="button" [disabled]="!!busy()" (click)="eagleIn.click()">
+      @if (picking() === 'eagle' || uploading().has('eagle')) {
+        <mat-progress-spinner mode="indeterminate" diameter="20" aria-label="Uploading" />
+      }
+      <button mat-stroked-button class="sm" type="button" [disabled]="!!busy()" (click)="openPicker('eagle', eagleIn)">
         {{ eagle() ? 'Replace' : 'Attach' }}
       </button>
-      <input #eagleIn type="file" hidden [accept]="PDF_ACCEPT" (change)="pickPdf(eagle, eagleIn)" />
+      <input #eagleIn type="file" hidden [accept]="PDF_ACCEPT" (change)="pickPdf(eagle, eagleIn)" (cancel)="picking.set(null)" />
     </div>
     <div class="card row" style="padding: 14px">
       <app-file-icon />
@@ -41,10 +44,13 @@
         <div class="t">Insurance estimate</div>
         <div class="sub ellipsis">{{ estimate()?.name || 'PDF' }}</div>
       </div>
-      <button mat-stroked-button class="sm" type="button" [disabled]="!!busy()" (click)="estIn.click()">
+      @if (picking() === 'estimate' || uploading().has('estimate')) {
+        <mat-progress-spinner mode="indeterminate" diameter="20" aria-label="Uploading" />
+      }
+      <button mat-stroked-button class="sm" type="button" [disabled]="!!busy()" (click)="openPicker('estimate', estIn)">
         {{ estimate() ? 'Replace' : 'Attach' }}
       </button>
-      <input #estIn type="file" hidden [accept]="PDF_ACCEPT" (change)="pickPdf(estimate, estIn)" />
+      <input #estIn type="file" hidden [accept]="PDF_ACCEPT" (change)="pickPdf(estimate, estIn)" (cancel)="picking.set(null)" />
     </div>
   </div>
 
@@ -57,6 +63,9 @@
             <img [src]="p.url" [alt]="'Uploaded photo ' + (i + 1)" (error)="noPreview(p)" />
           } @else {
             <span>Photo {{ i + 1 }}</span>
+          }
+          @if (uploading().has(p.key)) {
+            <div class="uploading"><mat-progress-spinner mode="indeterminate" diameter="28" aria-label="Uploading" /></div>
           }
           <button class="rm" type="button" [attr.aria-label]="'Remove ' + p.name" [disabled]="!!busy()"
             (click)="removePhoto(p)">×</button>
@@ -84,7 +93,12 @@
   }
 
   <div class="row wrapline">
-    <button mat-flat-button type="button" [disabled]="!canSubmit()" (click)="submit()">Submit claim</button>
+    <button mat-flat-button type="button" [disabled]="!canSubmit()" (click)="submit()">
+      @if (busy()) {
+        <mat-progress-spinner class="btn-spin" mode="indeterminate" diameter="16" aria-hidden="true" />
+      }
+      Submit claim
+    </button>
     @if (claimId() !== null) {
       <button mat-stroked-button type="button" [disabled]="!!busy()" (click)="deleteDraft()">Delete draft</button>
     }

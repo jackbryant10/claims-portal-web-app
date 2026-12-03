@@ -3,6 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatProgressBar } from '@angular/material/progress-bar';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { Api } from '../core/api';
 import { ClaimsStore } from '../core/claims-store';
 import { ClaimDetail, FileType } from '../core/models';
@@ -31,7 +32,7 @@ export function receivedSummary(hasEagle: boolean, photos: number, links: number
 /** Contractor view of a submitted claim: the timeline, and the findings once sent. */
 @Component({
   selector: 'app-claim-status',
-  imports: [StatusBadge, CheckIcon, FileIcon, UsdPipe, MatButton, MatFormField, MatInput, MatProgressBar, ClaimLinks],
+  imports: [StatusBadge, CheckIcon, FileIcon, UsdPipe, MatButton, MatFormField, MatInput, MatProgressBar, MatProgressSpinner, ClaimLinks],
   templateUrl: './claim-status.html',
 })
 export class ClaimStatus {
@@ -110,6 +111,8 @@ export class ClaimStatus {
   protected readonly reply = signal('');
   protected readonly attachments = signal<File[]>([]);
   protected readonly busy = signal<string | null>(null);
+  /** The attachment uploading right now. */
+  protected readonly uploading = signal<File | null>(null);
 
   protected value(e: Event) {
     return (e.target as HTMLTextAreaElement).value;
@@ -136,6 +139,7 @@ export class ClaimStatus {
     try {
       for (const [i, file] of files.entries()) {
         this.busy.set(`Uploading files (${i} of ${files.length})…`);
+        this.uploading.set(file);
         await this.uploads.upload(id, file, isPdf(file) ? FileType.Supporting : FileType.Photo);
         this.attachments.update((list) => list.filter((f) => f !== file)); // a retry skips it
       }
@@ -148,6 +152,7 @@ export class ClaimStatus {
     } catch (e) {
       this.toast.show(problemMessage(e, 'Your reply could not be sent. Try again.'));
     } finally {
+      this.uploading.set(null);
       this.busy.set(null);
     }
   }

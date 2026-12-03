@@ -161,6 +161,11 @@ button.tile:not(.add):focus-visible { outline: 2px solid var(--acc); outline-off
   position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0;
   background: rgb(0 0 0 / 0.6); color: #fff; font-size: 16px; line-height: 1;
 }
+.mdc-button__label:has(.btn-spin) { display: inline-flex; align-items: center; gap: 8px; }
+.tile .uploading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgb(255 255 255 / 0.6);
+}
 
 // ---------- forms ----------
 label.f { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }

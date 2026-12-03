@@ -4,6 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatProgressBar } from '@angular/material/progress-bar';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { Router } from '@angular/router';
 import { Api } from '../core/api';
 import { ClaimsStore } from '../core/claims-store';
@@ -41,7 +42,7 @@ interface PhotoSlot extends FileSlot {
  */
 @Component({
   selector: 'app-claim-form',
-  imports: [MatFormField, MatInput, MatButton, MatProgressBar, FileIcon, ClaimLinks],
+  imports: [MatFormField, MatInput, MatButton, MatProgressBar, MatProgressSpinner, FileIcon, ClaimLinks],
   templateUrl: './claim-form.html',
 })
 export class ClaimForm {
@@ -69,6 +70,13 @@ export class ClaimForm {
   protected readonly links = signal<LinkSlot[]>([]);
   protected readonly claimId = signal<number | null>(null);
   protected readonly busy = signal<string | null>(null);
+  /** Keys of the files uploading right now: 'eagle', 'estimate' or a photo's key. */
+  protected readonly uploading = signal<ReadonlySet<string>>(new Set());
+  /**
+   * The PDF card whose file picker is open or still handing over the file. Windows can take a
+   * while after "Open" (OneDrive files download first), so the card shows a spinner until then.
+   */
+  protected readonly picking = signal<'eagle' | 'estimate' | null>(null);
 
   /** What Submit still needs. The Eagle report and links are optional. */
   protected readonly missing = computed(() => {
@@ -95,7 +103,13 @@ export class ClaimForm {
 
   // ----- files -----
 
+  protected openPicker(key: 'eagle' | 'estimate', el: HTMLInputElement) {
+    this.picking.set(key);
+    el.click();
+  }
+
   protected pickPdf(slot: WritableSignal<FileSlot | null>, el: HTMLInputElement) {
+    this.picking.set(null);
     const file = el.files?.[0];
     el.value = '';
     if (!file) return;
@@ -181,19 +195,23 @@ export class ClaimForm {
       }
 
       const claimId = id;
-      const single = (slot: WritableSignal<FileSlot | null>, type: FileTypeId) => {
+      const single = (key: string, slot: WritableSignal<FileSlot | null>, type: FileTypeId) => {
         const s = slot();
-        return s?.file ? [async () => slot.set({ name: s.name, fileId: await this.uploads.upload(claimId, s.file!, type) })] : [];
+        return s?.file
+          ? [() => this.tracked(key, async () => slot.set({ name: s.name, fileId: await this.uploads.upload(claimId, s.file!, type) }))]
+          : [];
       };
       const tasks = [
-        ...single(this.eagle, FileType.EagleReport),
-        ...single(this.estimate, FileType.InsuranceEstimate),
+        ...single('eagle', this.eagle, FileType.EagleReport),
+        ...single('estimate', this.estimate, FileType.InsuranceEstimate),
         ...this.photos()
           .filter((p) => p.file)
-          .map((p) => async () => {
-            const fileId = await this.uploads.upload(claimId, p.file!, FileType.Photo);
-            this.photos.update((list) => list.map((x) => (x.key === p.key ? { ...x, file: undefined, fileId } : x)));
-          }),
+          .map((p) => () =>
+            this.tracked(p.key, async () => {
+              const fileId = await this.uploads.upload(claimId, p.file!, FileType.Photo);
+              this.photos.update((list) => list.map((x) => (x.key === p.key ? { ...x, file: undefined, fileId } : x)));
+            }),
+          ),
         ...this.links()
           .filter((l) => l.linkId === undefined)
           .map((l) => async () => {
@@ -216,6 +234,20 @@ export class ClaimForm {
       this.toast.show(problemMessage(e, 'The claim could not be submitted. Try again.'));
     } finally {
       this.busy.set(null);
+    }
+  }
+
+  /** Runs an upload with `key` marked as uploading, so its spinner shows. */
+  private async tracked(key: string, upload: () => Promise<void>) {
+    this.uploading.update((keys) => new Set(keys).add(key));
+    try {
+      await upload();
+    } finally {
+      this.uploading.update((keys) => {
+        const next = new Set(keys);
+        next.delete(key);
+        return next;
+      });
     }
   }
 
