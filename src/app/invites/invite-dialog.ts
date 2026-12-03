@@ -93,9 +93,9 @@ export interface InviteDialogData {
             </mat-form-field>
           </label>
           <label class="f">
-            Name (optional)
+            {{ form().role === 'Contractor' ? 'Name (recommended)' : 'Name' }}
             <mat-form-field>
-              <input matInput maxlength="200" autocomplete="off" placeholder="Used in the email greeting"
+              <input matInput maxlength="200" autocomplete="off" placeholder="How they'll appear in the app"
                 [value]="form().name" (input)="set('name', value($event))" />
             </mat-form-field>
           </label>

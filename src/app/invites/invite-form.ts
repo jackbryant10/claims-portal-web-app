@@ -29,6 +29,8 @@ export function toInviteRequest(f: InviteForm, isAdmin: boolean): { request: Inv
 
   if (f.role !== 'Contractor') {
     if (!isAdmin) return { error: 'Only admins can invite team members.' };
+    // Shown in "Managed by" and on claims; Auth0 sign-up doesn't ask for one.
+    if (!name) return { error: "Enter their name: it's how the team will see them in the app." };
     return { request: { email, name, role: f.role, contractorId: null, companyName: null, accountManagerUserId: null } };
   }
 

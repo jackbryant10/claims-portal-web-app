@@ -35,6 +35,20 @@ export function redeemFailure(err: unknown): JoinState {
   }
 }
 
+/**
+ * Someone signed in opened an invite: is it theirs? If not (e.g. an admin opening the link they just
+ * sent, in the same browser), the page offers to sign out instead of trying to redeem it.
+ */
+export function signedInState(inviteEmail: string, signedInEmail: string | null): 'redeem' | JoinState {
+  const same = !!signedInEmail && signedInEmail.trim().toLowerCase() === inviteEmail.trim().toLowerCase();
+  if (same) return 'redeem';
+  const who = signedInEmail ? `as ${signedInEmail}` : 'with another account';
+  return {
+    kind: 'wrong-account',
+    message: `You're signed in ${who}, but this invite is for ${inviteEmail}. Sign out to accept it with that email address.`,
+  };
+}
+
 /** Where Auth0 should send the invitee back to after sign-up or sign-in (kept in appState, not matched by Auth0). */
 export function joinPath(token: string) {
   return `/join?invite=${encodeURIComponent(token)}`;

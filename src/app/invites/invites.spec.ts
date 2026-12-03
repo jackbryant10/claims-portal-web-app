@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { InviteForm, toInviteRequest } from './invite-form';
-import { joinPath, redeemFailure } from './join-state';
+import { joinPath, redeemFailure, signedInState } from './join-state';
 
 const form = (over: Partial<InviteForm> = {}): InviteForm => ({
   email: 'pat@smithroofing.com',
@@ -36,9 +36,16 @@ describe('toInviteRequest', () => {
 
   it('lets only admins invite team members, with no company', () => {
     expect(toInviteRequest(form({ role: 'Reviewer' }), false)).toEqual({ error: 'Only admins can invite team members.' });
-    expect(toInviteRequest(form({ role: 'Reviewer' }), true)).toMatchObject({
-      request: { role: 'Reviewer', contractorId: null, companyName: null, accountManagerUserId: null },
+    expect(toInviteRequest(form({ role: 'Reviewer', name: 'Sam Reviewer' }), true)).toMatchObject({
+      request: { role: 'Reviewer', name: 'Sam Reviewer', contractorId: null, companyName: null, accountManagerUserId: null },
     });
+  });
+
+  it('needs a name for team members, since that is how the team sees them', () => {
+    expect(toInviteRequest(form({ role: 'Reviewer', name: '  ' }), true)).toEqual({
+      error: "Enter their name: it's how the team will see them in the app.",
+    });
+    expect('request' in toInviteRequest(form({ name: '' }), false)).toBe(true);   // optional for contractors
   });
 });
 
@@ -52,6 +59,15 @@ describe('join page', () => {
     expect(failure(409)).toEqual({ kind: 'already', message: 'API says why' });
     expect(failure(502).kind).toBe('error');
     expect(redeemFailure(new HttpErrorResponse({ status: 0 })).kind).toBe('error');
+  });
+
+  it('only redeems for the account the invite was sent to', () => {
+    expect(signedInState('Pat@Smith.com', ' pat@smith.com ')).toBe('redeem');
+    expect(signedInState('pat@smith.com', 'admin@ourteam.com')).toEqual({
+      kind: 'wrong-account',
+      message: "You're signed in as admin@ourteam.com, but this invite is for pat@smith.com. Sign out to accept it with that email address.",
+    });
+    expect(signedInState('pat@smith.com', null)).toMatchObject({ kind: 'wrong-account' });
   });
 
   it('builds the return path with the token escaped', () => {

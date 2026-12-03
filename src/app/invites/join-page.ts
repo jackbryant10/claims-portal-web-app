@@ -8,7 +8,7 @@ import { SignIn } from '../core/auth';
 import { problemMessage } from '../core/problem';
 import { Session } from '../core/session';
 import { Toast } from '../core/toast';
-import { JoinState, joinPath, pendingInvite, redeemFailure } from './join-state';
+import { JoinState, joinPath, pendingInvite, redeemFailure, signedInState } from './join-state';
 
 /**
  * /join?invite=<token>: where invite emails land. Not signed in: shows who invited them and sends
@@ -58,7 +58,7 @@ import { JoinState, joinPath, pendingInvite, redeemFailure } from './join-state'
             <h2>This invite can't be used</h2>
             <div class="sub">{{ message() }}</div>
             @if (signIn.isAuthenticated()) {
-              <div class="row"><a mat-stroked-button routerLink="/">Go to Roofing Claims</a></div>
+              <div class="row"><a mat-stroked-button routerLink="/">Go to Claims Portal</a></div>
             }
           }
           @case ('wrong-account') {
@@ -72,7 +72,7 @@ import { JoinState, joinPath, pendingInvite, redeemFailure } from './join-state'
             <h2>You're already set up</h2>
             <div class="sub">{{ message() }}</div>
             <div class="row wrapline">
-              <a mat-flat-button routerLink="/">Go to Roofing Claims</a>
+              <a mat-flat-button routerLink="/">Go to Claims Portal</a>
               <button mat-stroked-button type="button" (click)="switchAccount()">Use a different account</button>
             </div>
           }
@@ -119,12 +119,12 @@ export class JoinPage {
   }
 
   protected title(i: { companyName: string | null; role: string }) {
-    return i.companyName ? `Join ${i.companyName} on Roofing Claims` : 'Join the Roofing Claims team';
+    return i.companyName ? `Join ${i.companyName} on Claims Portal` : 'Join the Claims Portal team';
   }
 
   protected intro(i: { invitedByName: string | null; name: string | null }) {
     const who = i.invitedByName ?? 'Our team';
-    return `${i.name ? `Hi ${i.name}, ` : ''}${who} invited you to Roofing Claims.`;
+    return `${i.name ? `Hi ${i.name}, ` : ''}${who} invited you to Claims Portal.`;
   }
 
   protected async start() {
@@ -140,14 +140,19 @@ export class JoinPage {
     }
 
     this.state.set({ kind: 'loading' });
-    if (await this.signIn.checkAuthenticated()) {
-      await this.redeem(token);
-      return;
-    }
+    const signedIn = await this.signIn.checkAuthenticated();
 
     try {
       const invite = await this.api.lookupInvite(token);
-      this.state.set(this.signIn.enabled ? { kind: 'ready', invite } : { kind: 'dev', invite });
+      if (!signedIn) {
+        this.state.set(this.signIn.enabled ? { kind: 'ready', invite } : { kind: 'dev', invite });
+        return;
+      }
+      // Only redeem for the account the invite was sent to (back from sign-up). Anyone else signed in
+      // in this browser, e.g. the admin who just sent it, is asked to sign out first.
+      const next = signedInState(invite.email, await this.signIn.currentEmail());
+      if (next === 'redeem') await this.redeem(token);
+      else this.state.set(next);
     } catch (e) {
       this.state.set(
         e instanceof HttpErrorResponse && e.status === 404
@@ -171,7 +176,7 @@ export class JoinPage {
       // The token we hold was issued before the role existed. A fresh one carries it.
       await this.signIn.refreshToken();
       if (await this.session.reload()) {
-        this.toast.show('Welcome to Roofing Claims.');
+        this.toast.show('Welcome to Claims Portal.');
         await this.router.navigateByUrl('/');
         return;
       }

@@ -32,6 +32,13 @@ export class SignIn {
     return this.enabled ? firstValueFrom(this.auth.isAuthenticated$) : Promise.resolve(false);
   }
 
+  /** The signed-in Auth0 user's email (from the ID token), or null. */
+  async currentEmail(): Promise<string | null> {
+    if (!this.enabled) return null;
+    const user = await firstValueFrom(this.auth.user$);
+    return user?.email ?? null;
+  }
+
   /** Auth0's sign-up screen with the email filled in; comes back to `returnTo` (an app path). */
   signUp(email: string, returnTo: string) {
     return firstValueFrom(

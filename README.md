@@ -1,4 +1,4 @@
-# Roofing Claims – web app
+# Claims Portal – web app
 
 Angular 22 + Angular Material front end for [roofing-crm-api](../roofing-crm-api). Contractors upload claims: the insurance estimate and photos are required, while an Eagle report and links to documents stored online (Google Drive, Dropbox, EagleView) are optional. The review team records the missed or underpriced items and sends those findings back. The layout and styling follow the UI mock (`roofing-claims-web.html`).
 

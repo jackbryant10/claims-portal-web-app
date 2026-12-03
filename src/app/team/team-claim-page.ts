@@ -11,6 +11,7 @@ import { problemMessage } from '../core/problem';
 import { Toast } from '../core/toast';
 import { ClaimLinks, LinkRow } from '../shared/claim-links';
 import { askMessage, confirm } from '../shared/dialogs';
+import { openFilePreview } from '../shared/file-preview-dialog';
 import { FileIcon } from '../shared/icons';
 import { StatusBadge } from '../shared/status-badge';
 import { UsdPipe, sumAmounts } from '../shared/usd.pipe';
@@ -122,22 +123,14 @@ export class TeamClaimPage {
     this.photoUrls.update((m) => ({ ...m, [f.claimFileId]: null }));
   }
 
-  /** Opens a file in a new tab via a short-lived download URL. */
-  protected async view(f: ClaimFileItem) {
-    // Open the tab now, while we still have the click, so popup blockers allow it.
-    const tab = window.open('', '_blank');
-    try {
-      const { url } = await this.api.downloadUrl(this.claim().claimId, f.claimFileId);
-      if (tab) {
-        tab.opener = null;
-        tab.location.href = url;
-      } else {
-        window.location.href = url;
-      }
-    } catch (e) {
-      tab?.close();
-      this.toast.show(problemMessage(e, 'The file could not be opened.'));
-    }
+  /** Shows a file in a preview dialog on this page. */
+  protected view(f: ClaimFileItem) {
+    const claimId = this.claim().claimId;
+    openFilePreview(this.dialog, {
+      fileName: f.originalFileName,
+      contentType: f.contentType,
+      getUrl: async (inline) => (await this.api.downloadUrl(claimId, f.claimFileId, inline)).url,
+    });
   }
 
   // ----- findings -----

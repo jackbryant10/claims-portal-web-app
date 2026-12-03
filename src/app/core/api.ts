@@ -91,8 +91,9 @@ export class Api {
   completeUpload(claimId: number, claimFileId: number) {
     return this.post(`/claims/${claimId}/files/${claimFileId}/complete`);
   }
-  downloadUrl(claimId: number, claimFileId: number) {
-    return this.get<DownloadResponse>(`/claims/${claimId}/files/${claimFileId}/download`);
+  /** inline: a URL the browser shows (previews) rather than downloads. */
+  downloadUrl(claimId: number, claimFileId: number, inline = false) {
+    return this.get<DownloadResponse>(`/claims/${claimId}/files/${claimFileId}/download${inline ? '?inline=true' : ''}`);
   }
   deleteFile(claimId: number, claimFileId: number) {
     return this.delete(`/claims/${claimId}/files/${claimFileId}`);
